@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petualangan Harta Karun Bilangan Berpangkat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#1c1409; --bg2:#2a1d10; --bg3:#0f0a05;
+    --gold:#f5c542; --gold2:#ffd966; --gold-d:#b8860b;
+    --parch:#f7f0dc; --parch-d:#e3d6b0;
+    --ink:#3a2710;
+    --ink-soft:#6b4f26;
+    --emerald:#2fb47a; --ruby:#e06464;
+    --border:#caa55c;
+    --card:rgba(247,240,220,.97);
+    --shadow:0 8px 22px rgba(40,20,5,.30);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Nunito','Segoe UI',system-ui,sans-serif;
+    color:var(--parch);font-weight:600;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(245,197,66,.12), transparent 42%),
+      radial-gradient(circle at 85% 90%, rgba(245,197,66,.09), transparent 46%),
+      linear-gradient(160deg,var(--bg2),var(--bg1) 50%,var(--bg3));
+    background-attachment:fixed;
+    padding:0 12px 60px;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;
+    background-image:radial-gradient(var(--gold) 1px, transparent 1px);
+    background-size:24px 24px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+
+  /* ===== Header / HUD ===== */
+  header.hud{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:11px 16px;margin:0 -6px 14px;
+    background:linear-gradient(180deg,rgba(15,10,5,.96),rgba(28,20,9,.86));
+    border:1.5px solid var(--border);border-radius:0 0 18px 18px;
+    backdrop-filter:blur(6px);
+  }
+  .hud-title{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-weight:800;letter-spacing:.3px;font-size:clamp(.82rem,3vw,1.05rem)}
+  .hud-title .comp{color:var(--gold2)}
+  .hud-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));
+    color:var(--ink);font-weight:800;
+    padding:7px 14px;border-radius:999px;
+    border:1.5px solid #9a7a2c;
+    box-shadow:0 3px 10px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.6);
+    font-size:clamp(.82rem,3.2vw,1rem);white-space:nowrap;
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+  }
+  .pill.pos{background:linear-gradient(180deg,#f0e3c4,#dcc796);color:var(--ink)}
+  .pill .coin{font-size:1.05em}
+
+  /* ===== Progress map ===== */
+  .trail{
+    display:flex;flex-wrap:wrap;gap:7px;justify-content:center;
+    padding:11px;margin-bottom:16px;
+    background:rgba(0,0,0,.22);border:1.5px dashed var(--border);border-radius:16px;
+  }
+  .step{
+    width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:.8rem;font-weight:800;
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    background:#3a2a16;color:#9c8358;border:2px solid #5a4226;
+    transition:all .25s;
+  }
+  .step.done{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--ink);border-color:#9a7a2c;box-shadow:0 0 12px rgba(245,197,66,.55)}
+  .step.cur{background:#2fb47a44;color:#bfeed6;border-color:#2fb47a;animation:pulse 1.1s infinite}
+  .step.fail{background:#7a1f1f;color:#ffd0d0;border-color:#b53030}
+  @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(47,180,122,.6)}50%{transform:scale(1.14);box-shadow:0 0 16px rgba(47,180,122,.7)}}
+
+  /* ===== Cards ===== */
+  .card{
+    background:var(--card);color:var(--ink);
+    border:2.5px solid var(--border);border-radius:22px;
+    padding:clamp(18px,4vw,28px);
+    box-shadow:var(--shadow);
+    position:relative;
+  }
+  .pos-tag{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--ink);color:var(--gold2);
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;font-weight:700;
+    padding:7px 16px;border-radius:999px;font-size:.88rem;letter-spacing:.3px;
+    margin-bottom:12px;
+  }
+  .q-num{font-size:.82rem;color:var(--ink-soft);font-weight:700;margin-bottom:4px}
+  .q-text{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:clamp(1.15rem,4.4vw,1.55rem);font-weight:700;line-height:1.4;margin:6px 0 4px;color:var(--ink)}
+  .q-sub{color:var(--ink-soft);font-size:.95rem;margin-bottom:14px}
+  .q-text sup,.opt sup,.ans-note sup,.build sup,.exp-base sup,.np-base sup{font-size:.6em;font-weight:700;vertical-align:super;line-height:0}
+
+  /* ===== Pilihan ganda ===== */
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}
+  .opt{
+    background:linear-gradient(180deg,#fffdf3,#f1e7c8);
+    border:2px solid var(--border);border-radius:16px;
+    padding:18px 14px;font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    font-size:clamp(1.2rem,4.2vw,1.5rem);font-weight:700;
+    cursor:pointer;text-align:center;color:var(--ink);
+    transition:transform .14s, box-shadow .14s, background .2s, border-color .2s;
+    box-shadow:0 4px 0 #b89a5e;user-select:none;
+  }
+  .opt:hover{transform:translateY(-2px);box-shadow:0 6px 0 #b89a5e;border-color:var(--gold-d)}
+  .opt:active{transform:translateY(2px);box-shadow:0 1px 0 #b89a5e}
+  .opt.correct{background:linear-gradient(180deg,#cdf5da,#a3e8bf);border-color:#1f9d57;box-shadow:0 4px 0 #1f9d57}
+  .opt.wrong{background:linear-gradient(180deg,#fbd4d4,#f1a7a7);border-color:#b53030;box-shadow:0 4px 0 #b53030}
+  .opt.locked{pointer-events:none;opacity:.72}
+
+  /* ===== Isi pangkat (keyboard) ===== */
+  .expfill{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:10px}
+  .exp-label{font-weight:800;color:var(--ink-soft);font-family:'Baloo 2','Trebuchet MS',sans-serif}
+  .exp-visual{display:flex;align-items:flex-start;gap:6px;line-height:1}
+  .exp-base{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:clamp(3.2rem,15vw,4.8rem);font-weight:800;color:var(--ink)}
+  .exp-input{
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    font-size:clamp(1.5rem,7vw,2.1rem);font-weight:800;color:var(--gold-d);
+    width:2.4ch;text-align:center;
+    border:3px dashed var(--border);border-radius:14px;
+    background:#fff8e7;padding:6px 4px;margin-top:10px;outline:none;
+  }
+  .exp-input:focus{border-color:var(--gold-d);border-style:solid;box-shadow:0 0 0 4px rgba(245,197,66,.28)}
+  .exp-input::placeholder{color:#cbb486}
+
+  /* ===== Number pad ===== */
+  .numpad{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:8px}
+  .np-display{
+    width:min(300px,90%);min-height:88px;
+    background:#1c1409;border:2.5px solid var(--border);border-radius:16px;
+    display:flex;align-items:flex-start;justify-content:center;gap:6px;
+    padding:12px;line-height:1;
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.55);
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+  }
+  .np-base{font-size:clamp(2.8rem,13vw,3.8rem);font-weight:800;color:var(--gold2)}
+  .np-exp{font-size:clamp(1.5rem,7vw,2.2rem);font-weight:800;color:var(--gold2);margin-top:10px;min-width:1ch}
+  .np-exp.empty{color:#6b5226}
+  .np-varline{display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:clamp(2.2rem,10vw,3rem);font-weight:800;color:var(--gold2)}
+  .np-varline .eq{color:#8a6a2f}
+  .np-varline .val{min-width:1.5ch;text-align:left}
+  .np-varline .val.empty{color:#6b5226}
+  .np-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(300px,90%)}
+  .np-btn{
+    padding:15px 0;font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    font-size:1.5rem;font-weight:700;color:var(--ink);
+    background:linear-gradient(180deg,var(--gold2),var(--gold));
+    border:2px solid #9a7a2c;border-radius:14px;cursor:pointer;
+    box-shadow:0 3px 0 #9a7a2c;user-select:none;
+  }
+  .np-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #9a7a2c}
+  .np-btn.fn{background:linear-gradient(180deg,#f1a7a7,#e07474);border-color:#b53030;box-shadow:0 3px 0 #b53030;font-size:1.05rem}
+  .np-btn.fn:active{box-shadow:0 1px 0 #b53030}
+
+  /* ===== Susun pangkat (stepper) ===== */
+  .build{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:10px}
+  .build-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+  .stepper{
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    background:#fffdf3;border:2px solid var(--border);border-radius:16px;padding:12px 16px;
+    box-shadow:0 3px 0 #d9c089;
+  }
+  .stepper .lbl{font-size:.82rem;color:var(--ink-soft);font-weight:800;font-family:'Baloo 2','Trebuchet MS',sans-serif}
+  .stepper .vexp{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:2.2rem;font-weight:800;line-height:1;color:var(--gold-d);min-width:1ch;text-align:center}
+  .stepper .row-btn{display:flex;gap:10px}
+  .stepper button{
+    width:44px;height:44px;border-radius:12px;border:2px solid #9a7a2c;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ink);cursor:pointer;
+    box-shadow:0 3px 0 #9a7a2c;
+  }
+  .stepper button:active{transform:translateY(2px);box-shadow:0 1px 0 #9a7a2c}
+  .stepper button:disabled{opacity:.4;cursor:not-allowed}
+  .build .dot{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:1.9rem;font-weight:800;align-self:center;margin-top:20px;color:var(--ink-soft)}
+
+  /* ===== Tombol aksi ===== */
+  .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+  .btn{
+    border:none;cursor:pointer;font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    font-weight:700;letter-spacing:.3px;
+    padding:13px 28px;border-radius:999px;font-size:clamp(.98rem,3.6vw,1.1rem);
+    transition:transform .14s, box-shadow .14s;
+  }
+  .btn-primary{background:linear-gradient(180deg,#3fd49a,#2fb47a);color:#06231a;box-shadow:0 4px 0 #1f8a60}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 0 #1f8a60}
+  .btn-primary:active{transform:translateY(2px);box-shadow:0 1px 0 #1f8a60}
+  .btn-gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--ink);box-shadow:0 4px 0 #9a7a2c}
+  .btn-gold:hover{transform:translateY(-2px);box-shadow:0 6px 0 #9a7a2c}
+  .btn-gold:active{transform:translateY(2px);box-shadow:0 1px 0 #9a7a2c}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:0 4px 0 #9a7a2c!important}
+
+  /* ===== Feedback ===== */
+  .fb{
+    margin-top:16px;padding:13px 16px;border-radius:14px;font-weight:700;
+    display:flex;align-items:center;gap:10px;min-height:48px;
+    border:2px solid transparent;animation:pop .25s ease;
+  }
+  @keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+  .fb.ok{background:linear-gradient(180deg,#cdf5da,#a3e8bf);color:#063823;border-color:#1f9d57}
+  .fb.bad{background:linear-gradient(180deg,#fbd4d4,#f1a7a7);color:#5a1212;border-color:#b53030}
+  .fb.info{background:linear-gradient(180deg,#f0e3c4,#dcc796);color:#3a2a06;border-color:#8a6a2f}
+  .fb .ic{font-size:1.3rem}
+  .fb .body{flex:1}
+  .fb .pts{font-weight:800;white-space:nowrap}
+  .ans-note{margin-top:10px;background:#fff8e7;border:2px dashed #c2a45e;border-radius:12px;padding:11px 13px;font-size:.95rem;line-height:1.5}
+  .ans-note b{color:var(--gold-d)}
+  .ans-note sup{font-size:.6em;vertical-align:super;font-weight:700}
+
+  /* ===== Start screen ===== */
+  .start-card{margin-top:8px}
+  .hero{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:clamp(1.9rem,7.5vw,3rem);font-weight:800;line-height:1.1;color:var(--ink);margin:0 0 4px}
+  .hero .g{color:var(--gold-d)}
+  .lead{color:#5a4226;font-size:clamp(.98rem,3.6vw,1.06rem);line-height:1.55;margin:10px 0 18px;font-weight:600}
+  .rules{background:#fff8e7;border:2px dashed #c2a45e;border-radius:14px;padding:13px 16px;margin:14px 0}
+  .rules h3{margin:0 0 8px;color:var(--ink);font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:1.08rem}
+  .rules ul{margin:0;padding-left:20px;color:#4a3818}
+  .rules li{margin:6px 0;line-height:1.45;font-weight:600}
+  .form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .form-row label{font-weight:800;color:var(--ink);font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:.96rem}
+  .form-row input{
+    padding:12px 14px;font-size:1.05rem;font-family:'Nunito',sans-serif;font-weight:700;
+    border:2.5px solid var(--border);border-radius:14px;
+    background:#fffdf3;color:var(--ink);outline:none;
+  }
+  .form-row input:focus{border-color:var(--gold-d);box-shadow:0 0 0 4px rgba(245,197,66,.25)}
+  .err{color:#b53030;font-size:.86rem;font-weight:700;min-height:18px}
+
+  /* ===== Result ===== */
+  .result{text-align:center}
+  .crown{font-size:clamp(3rem,14vw,5rem);line-height:1;margin:6px 0}
+  .score-big{font-family:'Baloo 2','Trebuchet MS',sans-serif;font-size:clamp(2.5rem,12vw,3.8rem);font-weight:800;color:var(--gold-d);margin:2px 0}
+  .score-sub{color:#5a4226;font-weight:700;margin-bottom:14px;line-height:1.5}
+  .review{margin-top:8px}
+  .review table{width:100%;border-collapse:collapse;font-size:.9rem}
+  .review th,.review td{border:1px solid #d9c089;padding:8px 9px;text-align:left}
+  .review th{background:#f0e3c4;color:var(--ink);font-family:'Baloo 2','Trebuchet MS',sans-serif}
+  .review td.ok{color:#1f8a60;font-weight:800}
+  .review td.no{color:#b53030;font-weight:800}
+  .review td sup{font-size:.65em;vertical-align:super}
+  .id-line{background:#fff8e7;border:2px dashed #c2a45e;border-radius:12px;padding:9px 13px;font-weight:800;font-family:'Baloo 2','Trebuchet MS',sans-serif;color:var(--ink);margin-bottom:12px}
+
+  .hidden{display:none!important}
+  .muted{font-size:.85rem;color:var(--ink-soft);font-weight:700}
+  @media(max-width:520px){
+    .opts{grid-template-columns:1fr 1fr}
+    .hud-title{font-size:.78rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HUD (kuis) ============ -->
+  <header class="hud hidden" id="hud">
+    <div class="hud-title">🗺️ <span class="comp">Petualangan Harta Karun</span></div>
+    <div class="hud-right">
+      <span class="pill pos" id="posPill">Pos 1/10</span>
+      <span class="pill"><span class="coin">🪙</span> <span id="scorePill">0</span>/100</span>
+    </div>
+  </header>
+
+  <!-- ============ Progress trail (kuis) ============ -->
+  <div class="trail hidden" id="trail"></div>
+
+  <!-- ============ START SCREEN ============ -->
+  <section id="start" class="card start-card">
+    <div class="hero">Petualangan <span class="g">Harta Karun</span> Bilangan Berpangkat 🗺️</div>
+    <p class="lead">Hai, penjelajah muda! Sebuah harta karun kuno tersembunyi di ujung petualangan. Untuk mencapainya, kau harus menaklukkan <b>10 pos penjagaan</b> berupa teka-teki <b>penyederhanaan bilangan berpangkat</b>. Sederhanakan setiap bentuk dan nyatakan jawabanmu <b>dalam bentuk pangkat</b>. Tiap pos punya cara menjawab berbeda — pilih kartu, isi pangkat, ketuk papan angka, atau susun pangkat. Buktikan keberanianmu!</p>
+
+    <div class="rules">
+      <h3>📜 Aturan Petualangan</h3>
+      <ul>
+        <li>Ada <b>10 pos</b>, total nilai <b>100</b> (tiap pos senilai 10).</li>
+        <li>Jawab benar untuk membuka pos berikutnya — <b>tidak bisa loncat</b> sebelum pos saat ini selesai.</li>
+        <li>Jika salah, kau boleh <b>mengulang sekali</b>. Setiap ulangan berhasil <b>nilai berkurang 2</b>.</li>
+        <li>Skor langsung terlihat di <b>kanan atas</b> sepanjang perjalanan.</li>
+        <li>Tidak ada petunjuk — andalkan insting dan ilmumu!</li>
+      </ul>
+    </div>
+
+    <div class="form-row">
+      <label for="nama">🧭 Nama Penjelajah</label>
+      <input id="nama" type="text" placeholder="Tulis namamu..." autocomplete="off">
+    </div>
+    <div class="form-row">
+      <label for="kelas">🏫 Kelas</label>
+      <input id="kelas" type="text" placeholder="Contoh: 8A" autocomplete="off">
+    </div>
+    <div class="err" id="startErr"></div>
+    <div class="actions">
+      <button class="btn btn-gold" id="startBtn">Mulai Petualangan ➜</button>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ SCREEN ============ -->
+  <section id="quiz" class="card hidden">
+    <div class="pos-tag" id="posTag">🗺️ Pos 1 · Gerbang Hutan</div>
+    <div class="q-num" id="qNum">Soal 1 dari 10</div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-sub" id="qSub"></div>
+    <div id="inputArea"></div>
+    <div id="feedback"></div>
+    <div class="actions" id="actionRow"></div>
+  </section>
+
+  <!-- ============ RESULT SCREEN ============ -->
+  <section id="result" class="card result hidden"></section>
+
+</div>
+
+<script>
+/* =========================================================
+   DATA SOAL — Penyederhanaan Bilangan Berpangkat (Kelas 8)
+   Jawaban dalam BENTUK PANGKAT (hasil penyederhanaan).
+   Tipe input:
+     mc    = pilihan ganda (kartu)
+     exp   = isi pangkat via keyboard (basis diketahui)
+     pad   = ketuk pangkat di papan angka (basis diketahui / cari n)
+     build = susun a^? · b^? (stepper +/-)
+   ========================================================= */
+const QUESTIONS = [
+  {
+    pos:1, name:"Gerbang Hutan", type:"mc",
+    q:"Sederhanakan bentuk dari 5<sup>4</sup> × 5<sup>3</sup>.",
+    sub:"Pilih kartu bentuk pangkat paling sederhana.",
+    options:[
+      {t:"5<sup>7</sup>", c:true},
+      {t:"5<sup>12</sup>", c:false},
+      {t:"5<sup>1</sup>", c:false},
+      {t:"25<sup>7</sup>", c:false}
+    ],
+    note:"Basis sama → pangkat dijumlahkan: 5<sup>4</sup> × 5<sup>3</sup> = 5<sup>4+3</sup> = <b>5<sup>7</sup></b>."
+  },
+  {
+    pos:2, name:"Jembatan Tali", type:"exp",
+    q:"Tentukan hasil dari 2<sup>6</sup> ÷ 2<sup>4</sup>, nyatakan dalam bentuk pangkat.",
+    sub:"Isi pangkatnya (basis sudah tersedia).",
+    base:"2", answer:"2",
+    note:"Basis sama → pangkat dikurangkan: 2<sup>6</sup> ÷ 2<sup>4</sup> = 2<sup>6−4</sup> = <b>2<sup>2</sup></b>."
+  },
+  {
+    pos:3, name:"Gua Kelelawar", type:"pad",
+    q:"Sederhanakan bentuk dari (3<sup>2</sup>)<sup>4</sup>, nyatakan dalam bentuk pangkat.",
+    sub:"Ketuk pangkat yang benar di papan angka (basis sudah tersedia).",
+    base:"3", answer:"8",
+    note:"Pangkat dari pangkat → pangkat dikalikan: (3<sup>2</sup>)<sup>4</sup> = 3<sup>2×4</sup> = <b>3<sup>8</sup></b>."
+  },
+  {
+    pos:4, name:"Rawa Berkabut", type:"mc",
+    q:"Sederhanakan 10<sup>5</sup> ÷ 10<sup>2</sup> dalam bentuk pangkat.",
+    sub:"Pilih kartu dengan bentuk pangkat yang benar.",
+    options:[
+      {t:"10<sup>3</sup>", c:true},
+      {t:"10<sup>2</sup>", c:false},
+      {t:"10<sup>7</sup>", c:false},
+      {t:"10<sup>10</sup>", c:false}
+    ],
+    note:"10<sup>5</sup> ÷ 10<sup>2</sup> = 10<sup>5−2</sup> = <b>10<sup>3</sup></b>."
+  },
+  {
+    pos:5, name:"Pohon Kuno", type:"exp",
+    q:"Sederhanakan (2<sup>3</sup> × 2<sup>2</sup>) ÷ 2<sup>4</sup>, nyatakan dalam bentuk pangkat.",
+    sub:"Isi pangkatnya (basis sudah tersedia).",
+    base:"2", answer:"1",
+    note:"2<sup>3</sup> × 2<sup>2</sup> = 2<sup>5</sup>; lalu 2<sup>5</sup> ÷ 2<sup>4</sup> = 2<sup>5−4</sup> = <b>2<sup>1</sup></b>."
+  },
+  {
+    pos:6, name:"Tebing Curam", type:"pad",
+    q:"Tentukan nilai n dari persamaan: 3<sup>n</sup> × 3<sup>2</sup> = 3<sup>7</sup>.",
+    sub:"Ketuk nilai n di papan angka (pangkat hasilnya 3<sup>n</sup>).",
+    base:null, varName:"n", answer:"5",
+    note:"3<sup>n</sup> × 3<sup>2</sup> = 3<sup>n+2</sup> = 3<sup>7</sup> → n + 2 = 7 → <b>n = 5</b> (pangkat hasilnya 3<sup>5</sup>)."
+  },
+  {
+    pos:7, name:"Candi Tersembunyi", type:"build",
+    q:"Sederhanakan bentuk (a<sup>3</sup> × b<sup>2</sup>)<sup>2</sup> ÷ (a<sup>2</sup> × b).",
+    sub:"Susun pangkat yang benar untuk a dan b (atur naik/turun).",
+    aExp:4, bExp:3,
+    note:"(a<sup>3</sup>b<sup>2</sup>)<sup>2</sup> = a<sup>6</sup>b<sup>4</sup>; ÷ a<sup>2</sup>b = a<sup>6−2</sup>b<sup>4−1</sup> = <b>a<sup>4</sup>b<sup>3</sup></b>."
+  },
+  {
+    pos:8, name:"Sungai Bawah Tanah", type:"mc",
+    q:"Jika 2<sup>x</sup> = 8, nyatakan 2<sup>(x+2)</sup> dalam bentuk pangkat.",
+    sub:"Pilih kartu dengan bentuk pangkat yang benar.",
+    options:[
+      {t:"2<sup>5</sup>", c:true},
+      {t:"2<sup>4</sup>", c:false},
+      {t:"2<sup>6</sup>", c:false},
+      {t:"2<sup>3</sup>", c:false}
+    ],
+    note:"2<sup>x</sup> = 8 = 2<sup>3</sup> → x = 3. Maka 2<sup>x+2</sup> = 2<sup>3+2</sup> = <b>2<sup>5</sup></b>."
+  },
+  {
+    pos:9, name:"Lorong Gelap", type:"exp",
+    q:"Sederhanakan bentuk (5<sup>2</sup> × 5<sup>4</sup>)<sup>0</sup>, nyatakan dalam bentuk pangkat.",
+    sub:"Isi pangkatnya (basis sudah tersedia).",
+    base:"5", answer:"0",
+    note:"5<sup>2</sup> × 5<sup>4</sup> = 5<sup>6</sup>; lalu (5<sup>6</sup>)<sup>0</sup> = <b>5<sup>0</sup></b> (yang nilainya = 1)."
+  },
+  {
+    pos:10, name:"Ruang Harta Karun", type:"pad",
+    q:"Sederhanakan (4<sup>2</sup> ÷ 2<sup>3</sup>) × 2<sup>2</sup>, nyatakan dalam bentuk pangkat basis 2.",
+    sub:"Ketuk pangkat yang benar di papan angka (basis sudah tersedia).",
+    base:"2", answer:"3",
+    note:"4<sup>2</sup> = (2<sup>2</sup>)<sup>2</sup> = 2<sup>4</sup>; 2<sup>4</sup> ÷ 2<sup>3</sup> = 2<sup>1</sup>; 2<sup>1</sup> × 2<sup>2</sup> = <b>2<sup>3</sup></b>."
+  }
+];
+
+/* ============ Penguatan ============ */
+const OK_FIRST = [
+  "Hebat! Jejak harta semakin jelas! 🗺️",
+  "Luar biasa! Pintu pos terbuka!",
+  "Insting penjelajah yang tajam!",
+  "Tepat sasaran! Lanjutkan perjalananmu!",
+  "Cerdas! Petunjuk berikutnya menantimu!"
+];
+const OK_RETRY = [
+  "Akhirnya tembus juga — tak menyerah itu pahlawan sejati! 💪",
+  "Sabar membuahkan hasil. Pos ini kau kuasai!",
+  "Bagus, kau bangkit kembali! Teruslah melangkah."
+];
+const WRONG = [
+  "Belum tepat. Jejaknya berbeda — coba sekali lagi!",
+  "Nyaris! Tapi bukan ini. Periksa lagi langkahmu.",
+  "Tidak cocok. Petunjuk masih terkunci, coba lagi!",
+  "Salah jalan. Tarik napas dan coba sekali lagi."
+];
+
+/* ============ State ============ */
+const state = {
+  student:{nama:"", kelas:""},
+  idx:0, score:0, retryUsed:false, resolved:false,
+  perQuestion:[], curInput:""
+};
+
+/* ============ Element refs ============ */
+const $ = id=>document.getElementById(id);
+const startSec=$("start"), quizSec=$("quiz"), resultSec=$("result"), hud=$("hud"), trail=$("trail");
+
+/* ============ Start ============ */
+$("startBtn").addEventListener("click", ()=>{
+  const nama=$("nama").value.trim();
+  const kelas=$("kelas").value.trim();
+  const err=$("startErr");
+  if(!nama||!kelas){err.textContent="⚠️ Isi nama dan kelas dulu sebelum berpetualang!";return;}
+  err.textContent="";
+  state.student={nama,kelas};
+  startSec.classList.add("hidden");
+  hud.classList.remove("hidden");
+  trail.classList.remove("hidden");
+  quizSec.classList.remove("hidden");
+  buildTrail();
+  renderQuestion();
+});
+
+/* ============ Build trail ============ */
+function buildTrail(){
+  trail.innerHTML=QUESTIONS.map((q,i)=>`<div class="step ${i===0?'cur':''}" id="st${i}">${i+1}</div>`).join("");
+}
+function updateTrail(){
+  QUESTIONS.forEach((q,i)=>{
+    const el=$("st"+i);
+    el.className="step";
+    const r=state.perQuestion[i];
+    if(i<state.idx){ el.classList.add(r?.status==='fail'?'fail':'done'); }
+    else if(i===state.idx && !state.resolved){ el.classList.add('cur'); }
+    else if(i===state.idx && state.resolved){ el.classList.add(r?.status==='fail'?'fail':'done'); }
+  });
+}
+
+/* ============ Render question ============ */
+function renderQuestion(){
+  const q=QUESTIONS[state.idx];
+  state.retryUsed=false; state.resolved=false; state.curInput="";
+  state.perQuestion[state.idx]=null;
+
+  $("posTag").textContent=`🗺️ Pos ${q.pos} · ${q.name}`;
+  $("posPill").textContent=`Pos ${q.pos}/10`;
+  $("qNum").textContent=`Soal ${q.pos} dari 10`;
+  $("qText").innerHTML=q.q;
+  $("qSub").innerHTML=q.sub||"";
+  $("feedback").innerHTML="";
+  $("actionRow").innerHTML="";
+  const area=$("inputArea"); area.innerHTML="";
+
+  if(q.type==="mc") renderMC(q,area);
+  else if(q.type==="exp") renderExp(q,area);
+  else if(q.type==="pad") renderPad(q,area);
+  else if(q.type==="build") renderBuild(q,area);
+
+  updateTrail();
+}
+
+/* ===== MC ===== */
+function renderMC(q,area){
+  area.innerHTML=`<div class="opts">${q.options.map((o,i)=>`
+    <button class="opt" data-i="${i}">${o.t}</button>`).join("")}</div>`;
+  area.querySelectorAll(".opt").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      if(state.resolved) return;
+      const i=+btn.dataset.i;
+      const correct=q.options[i].c;
+      btn.classList.add(correct?"correct":"wrong");
+      area.querySelectorAll(".opt").forEach(b=>b.classList.add("locked"));
+      handleAnswer(correct, q, area);
+    });
+  });
+}
+
+/* ===== Exp (isi pangkat via keyboard) ===== */
+function renderExp(q,area){
+  area.innerHTML=`<div class="expfill">
+    <div class="exp-label">Isi pangkatnya (basis sudah tersedia):</div>
+    <div class="exp-visual">
+      <span class="exp-base">${q.base}</span>
+      <input class="exp-input" id="expIn" type="text" inputmode="numeric" placeholder="?" autocomplete="off">
+    </div>
+  </div>`;
+  const inp=$("expIn"); inp.focus();
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")doSubmit();});
+  $("actionRow").innerHTML=`<button class="btn btn-gold" id="submitBtn">Periksa Jawaban</button>`;
+  $("submitBtn").addEventListener("click",doSubmit);
+  function doSubmit(){
+    if(state.resolved) return;
+    const val=inp.value.trim();
+    if(val===""){showFB("info","ℹ️","Isi pangkatnya dulu!");return;}
+    inp.disabled=true;
+    handleAnswer(val===q.answer, q, area);
+  }
+}
+
+/* ===== Pad (ketuk papan angka) ===== */
+function renderPad(q,area){
+  const hasBase = q.base!==null && q.base!==undefined;
+  let display;
+  if(hasBase){
+    display=`<div class="np-display">
+      <span class="np-base">${q.base}</span><sup class="np-exp empty" id="npExp">?</sup>
+    </div>`;
+  } else {
+    display=`<div class="np-display">
+      <div class="np-varline"><span class="np-var">${q.varName||'n'}</span><span class="eq">=</span><span class="val empty" id="npVal">?</span></div>
+    </div>`;
+  }
+  area.innerHTML=`<div class="numpad">${display}
+    <div class="np-grid" id="npGrid"></div></div>`;
+
+  const grid=$("npGrid");
+  const keys=["1","2","3","4","5","6","7","8","9","C","0","⌫"];
+  grid.innerHTML=keys.map(k=>{
+    const fn=(k==="C"||k==="⌫")?"fn":"";
+    return `<button class="np-btn ${fn}" data-k="${k}">${k}</button>`;
+  }).join("");
+  grid.querySelectorAll(".np-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      if(state.resolved) return;
+      const k=b.dataset.k;
+      if(k==="C") state.curInput="";
+      else if(k==="⌫") state.curInput=state.curInput.slice(0,-1);
+      else if(state.curInput.length<6) state.curInput+=k;
+      refreshPad(hasBase);
+    });
+  });
+  $("actionRow").innerHTML=`<button class="btn btn-gold" id="submitBtn">Periksa Jawaban</button>`;
+  $("submitBtn").addEventListener("click",()=>{
+    if(state.resolved) return;
+    if(state.curInput===""){showFB("info","ℹ️","Susun jawabanmu dulu!");return;}
+    grid.querySelectorAll(".np-btn").forEach(b=>b.classList.add("act"));
+    handleAnswer(state.curInput===q.answer, q, area);
+  });
+}
+function refreshPad(hasBase){
+  if(hasBase){
+    const el=$("npExp");
+    if(state.curInput===""){el.textContent="?";el.classList.add("empty");}
+    else{el.textContent=state.curInput;el.classList.remove("empty");}
+  } else {
+    const el=$("npVal");
+    if(state.curInput===""){el.textContent="?";el.classList.add("empty");}
+    else{el.textContent=state.curInput;el.classList.remove("empty");}
+  }
+}
+
+/* ===== Build (stepper) ===== */
+function renderBuild(q,area){
+  area.innerHTML=`
+    <div class="build">
+      <div class="build-row">
+        <div class="stepper">
+          <div class="lbl">Pangkat a</div>
+          <div><span class="exp-base" style="font-size:2.2rem">a</span><sup class="vexp" id="expA">0</sup></div>
+          <div class="row-btn"><button data-act="decA">−</button><button data-act="incA">+</button></div>
+        </div>
+        <span class="dot">·</span>
+        <div class="stepper">
+          <div class="lbl">Pangkat b</div>
+          <div><span class="exp-base" style="font-size:2.2rem">b</span><sup class="vexp" id="expB">0</sup></div>
+          <div class="row-btn"><button data-act="decB">−</button><button data-act="incB">+</button></div>
+        </div>
+      </div>
+      <div class="muted">Bentuk saat ini: a<sup id="vA">0</sup> · b<sup id="vB">0</sup></div>
+    </div>`;
+  let a=0,b=0;
+  const expA=$("expA"),expB=$("expB"),vA=$("vA"),vB=$("vB");
+  function refresh(){expA.textContent=a;expB.textContent=b;vA.textContent=a;vB.textContent=b;}
+  area.querySelectorAll(".stepper button").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      if(state.resolved) return;
+      const act=btn.dataset.act;
+      if(act==="incA"&&a<9)a++;
+      if(act==="decA"&&a>0)a--;
+      if(act==="incB"&&b<9)b++;
+      if(act==="decB"&&b>0)b--;
+      refresh();
+    });
+  });
+  $("actionRow").innerHTML=`<button class="btn btn-gold" id="submitBtn">Periksa Jawaban</button>`;
+  $("submitBtn").addEventListener("click",()=>{
+    if(state.resolved) return;
+    area.querySelectorAll(".stepper button").forEach(b=>b.disabled=true);
+    handleAnswer((a===q.aExp && b===q.bExp), q, area);
+  });
+}
+
+/* ============ Handle answer ============ */
+function handleAnswer(correct,q,area){
+  if(correct){
+    const pts=state.retryUsed?8:10;
+    state.score+=pts;
+    $("scorePill").textContent=state.score;
+    state.resolved=true;
+    state.perQuestion[state.idx]={pts, status:state.retryUsed?'ok_retry':'ok'};
+    const msg=state.retryUsed?pick(OK_RETRY):pick(OK_FIRST);
+    showFB("ok","✅",`${msg}`,`+${pts} 🪙`);
+    disableInputs(area);
+    showLanjut();
+  } else {
+    if(!state.retryUsed){
+      state.retryUsed=true;
+      showFB("bad","🔁",`${pick(WRONG)}`,"kesempatan ulang: 1×");
+      resetForRetry(q,area);
+    } else {
+      state.resolved=true;
+      state.perQuestion[state.idx]={pts:0, status:'fail'};
+      showFB("bad","🚩","Kesempatan habis. Bentuk yang benar:","");
+      const note=document.createElement("div");
+      note.className="ans-note";
+      note.innerHTML=q.note;
+      $("feedback").appendChild(note);
+      disableInputs(area);
+      showLanjut();
+    }
+  }
+  updateTrail();
+}
+
+function resetForRetry(q,area){
+  if(q.type==="mc"){
+    area.querySelectorAll(".opt").forEach(b=>b.classList.remove("locked","correct","wrong"));
+  } else if(q.type==="exp"){
+    const inp=$("expIn");
+    inp.disabled=false; inp.value=""; inp.focus();
+    enableSubmit("Periksa Jawaban (Ulang)");
+  } else if(q.type==="pad"){
+    state.curInput="";
+    refreshPad(q.base!==null && q.base!==undefined);
+    $("npGrid").querySelectorAll(".np-btn").forEach(b=>b.classList.remove("act"));
+    enableSubmit("Periksa Jawaban (Ulang)");
+  } else if(q.type==="build"){
+    area.querySelectorAll(".stepper button").forEach(b=>b.disabled=false);
+    enableSubmit("Periksa Jawaban (Ulang)");
+  }
+}
+function enableSubmit(label){const s=$("submitBtn");if(s){s.disabled=false;s.textContent=label;}}
+
+function disableInputs(area){
+  area.querySelectorAll("input,button").forEach(el=>{if(el.id!=="submitBtn") el.disabled=true;});
+  const s=$("submitBtn"); if(s) s.disabled=true;
+}
+
+function showLanjut(){
+  const last = state.idx===QUESTIONS.length-1;
+  $("actionRow").innerHTML=`<button class="btn btn-primary" id="nextBtn">${last?"Buka Harta Karun 🪙":"Pos Berikutnya ➜"}</button>`;
+  $("nextBtn").addEventListener("click",()=>{
+    state.idx++;
+    if(state.idx>=QUESTIONS.length){ showResult(); }
+    else renderQuestion();
+  });
+}
+
+function showFB(type,ic,html,pts){
+  const f=$("feedback");
+  f.innerHTML=`<div class="fb ${type}"><span class="ic">${ic}</span><div class="body">${html}</div>${pts?`<span class="pts">${pts}</span>`:""}</div>`;
+}
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+/* ============ Result ============ */
+function showResult(){
+  quizSec.classList.add("hidden");
+  hud.classList.add("hidden");
+  trail.classList.add("hidden");
+  resultSec.classList.remove("hidden");
+
+  const s=state.score;
+  let crown,title,msg;
+  if(s>=90){crown="👑";title="LEGENDA PENJELAJAH";msg="Harta karun sepenuhnya menjadi milikmu! Penguasaan pangkatmu sungguh mumpuni.";}
+  else if(s>=70){crown="💎";title="PENJELAJAH HEBAT";msg="Harta karun hampir selamat kau bawa! Sedikit lagi menuju kesempurnaan.";}
+  else if(s>=50){crown="🗺️";title="PENJELAJAH PEMBERANI";msg="Masih banyak harta tersembunyi. Latihan lagi dan kau pasti berhasil!";}
+  else {crown="🗝️";title="LANGKAH AWAL";msg="Setiap penjelajah hebat pernah tersesat. Pelajari lagi aturan pangkat, lalu coba lagi!";}
+
+  const rows=QUESTIONS.map((q,i)=>{
+    const r=state.perQuestion[i]||{pts:0,status:'fail'};
+    let badge,cls;
+    if(r.status==='ok'){badge="Benar (langsung)";cls="ok";}
+    else if(r.status==='ok_retry'){badge="Benar (ulang, −2)";cls="ok";}
+    else {badge="Belum terpecahkan";cls="no";}
+    return `<tr><td>${q.pos}</td><td style="text-align:left">${q.name}</td><td class="${cls}">${badge}</td><td><b>${r.pts}</b></td></tr>`;
+  }).join("");
+
+  resultSec.innerHTML=`
+    <div class="id-line">🧭 ${escapeHtml(state.student.nama)} &nbsp;·&nbsp; 🏫 Kelas ${escapeHtml(state.student.kelas)}</div>
+    <div class="crown">${crown}</div>
+    <div class="hero" style="font-size:clamp(1.4rem,6vw,2rem)">${title}</div>
+    <div class="score-big">${s}<span style="font-size:.5em;color:#8a6a2f">/100</span></div>
+    <div class="score-sub">${msg}</div>
+    <div class="review">
+      <table>
+        <thead><tr><th>Pos</th><th style="text-align:left">Nama Pos</th><th>Status</th><th>Nilai</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td colspan="3" style="text-align:right;font-weight:800">TOTAL</td><td><b>${s}</b>/100</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="actions" style="margin-top:18px">
+      <button class="btn btn-gold" id="restartBtn">Petualangan Lagi 🔄</button>
+    </div>
+  `;
+  $("restartBtn").addEventListener("click",()=>{
+    state.idx=0;state.score=0;state.perQuestion=[];state.curInput="";
+    resultSec.classList.add("hidden");
+    startSec.classList.remove("hidden");
+    $("nama").value="";$("kelas").value="";
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+}
+
+function escapeHtml(t){return t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}
+</script>
+</body>
+</html>
